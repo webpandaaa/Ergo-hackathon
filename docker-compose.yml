@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: ankane/pgvector
+    container_name: ergo_postgres
+    environment:
+      POSTGRES_USER: ergo
+      POSTGRES_PASSWORD: ergo
+      POSTGRES_DB: ergo_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  n8n:
+    image: n8nio/n8n
+    container_name: ergo_n8n
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=ergo_db
+      - DB_POSTGRESDB_USER=ergo
+      - DB_POSTGRESDB_PASSWORD=ergo
+      - GENERIC_TIMEZONE=Europe/Berlin
+      - N8N_HOST=localhost
+      - N8N_PORT=5678      
+      - HTTP_PROXY=http://10.8.65.173:3128
+      - HTTPS_PROXY=http://10.8.65.173:3128
+      - http_proxy=http://10.8.65.173:3128
+      - https_proxy=http://10.8.65.173:3128
+      - NO_PROXY=localhost,127.0.0.1
+    depends_on:
+      - postgres
+      - embedder
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  embedder:
+    build:
+      context: ./embedder
+      args:
+        HTTP_PROXY: http://10.8.65.173:3128
+        http_proxy: http://10.8.65.173:3128
+        HTTPS_PROXY: http://10.8.65.173:3128
+        https_proxy: http://10.8.65.173:3128
+        NO_PROXY: localhost,127.0.0.1
+    container_name: ergo_embedder
+    environment:
+      - HTTP_PROXY=http://10.8.65.173:3128
+      - http_proxy=http://10.8.65.173:3128
+      - HTTPS_PROXY=http://10.8.65.173:3128
+      - https_proxy=http://10.8.65.173:3128
+      - NO_PROXY=localhost,127.0.0.1
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: ergo_frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - n8n
+
+volumes:
+  postgres_data:
+  n8n_data:
